@@ -6,7 +6,7 @@ on:
       - main
 
 jobs:
-  build-and-push:
+  build:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,7 +22,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Build and push Docker image
+      - name: Build and push image
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -30,3 +30,13 @@ jobs:
           tags: |
             zenhal4/wisecow:latest
             zenhal4/wisecow:${{ github.sha }}
+
+  deploy:
+    needs: build
+    runs-on: self-hosted
+
+    steps:
+      - name: Deploy to Kubernetes
+        run: |
+          sudo k3s kubectl set image deployment/wisecow wisecow=zenhal4/wisecow:${{ github.sha }}
+          sudo k3s kubectl rollout status deployment/wisecow --timeout=180s
